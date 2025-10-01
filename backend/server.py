@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,9 +6,10 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional, Dict, Any
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
+from enum import Enum
 
 
 ROOT_DIR = Path(__file__).parent
@@ -20,37 +21,467 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 # Create the main app without a prefix
-app = FastAPI()
+app = FastAPI(title="Shoe Manufacturing ERP API")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Enums for status tracking
+class OrderStatus(str, Enum):
+    DRAFT = "draft"
+    APPROVED = "approved"
+    IN_PRODUCTION = "in_production"
+    COMPLETED = "completed"
+    DELIVERED = "delivered"
+    CANCELLED = "cancelled"
 
-# Define Models
-class StatusCheck(BaseModel):
+class MaterialType(str, Enum):
+    RAW_MATERIAL = "raw_material"
+    FINISHED_GOOD = "finished_good"
+    WORK_IN_PROGRESS = "work_in_progress"
+
+class ProductionStatus(str, Enum):
+    PENDING = "pending"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    ON_HOLD = "on_hold"
+
+# Pydantic Models
+class Customer(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    name: str
+    email: str
+    phone: str
+    address: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class CustomerCreate(BaseModel):
+    name: str
+    email: str
+    phone: str
+    address: str
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+class Product(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    sku: str
+    category: str
+    size: str
+    color: str
+    description: str
+    unit_price: float
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
+class ProductCreate(BaseModel):
+    name: str
+    sku: str
+    category: str
+    size: str
+    color: str
+    description: str
+    unit_price: float
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+class CustomerPO(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    po_number: str
+    customer_id: str
+    customer_name: str
+    items: List[Dict[str, Any]]
+    total_amount: float
+    status: OrderStatus
+    order_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    delivery_date: Optional[datetime] = None
+
+class CustomerPOCreate(BaseModel):
+    po_number: str
+    customer_id: str
+    customer_name: str
+    items: List[Dict[str, Any]]
+    total_amount: float
+    delivery_date: Optional[datetime] = None
+
+class Material(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    sku: str
+    type: MaterialType
+    unit: str
+    current_stock: int
+    minimum_stock: int
+    unit_cost: float
+    supplier: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class MaterialCreate(BaseModel):
+    name: str
+    sku: str
+    type: MaterialType
+    unit: str
+    current_stock: int
+    minimum_stock: int
+    unit_cost: float
+    supplier: str
+
+class WorkOrder(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    wo_number: str
+    po_id: str
+    product_id: str
+    product_name: str
+    quantity: int
+    status: ProductionStatus
+    assigned_line: str
+    start_date: Optional[datetime] = None
+    end_date: Optional[datetime] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class WorkOrderCreate(BaseModel):
+    wo_number: str
+    po_id: str
+    product_id: str
+    product_name: str
+    quantity: int
+    assigned_line: str
+    start_date: Optional[datetime] = None
+
+class DeliveryOrder(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    do_number: str
+    po_id: str
+    customer_name: str
+    items: List[Dict[str, Any]]
+    delivery_address: str
+    status: str
+    tracking_number: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    shipped_at: Optional[datetime] = None
+
+class DeliveryOrderCreate(BaseModel):
+    do_number: str
+    po_id: str
+    customer_name: str
+    items: List[Dict[str, Any]]
+    delivery_address: str
+    tracking_number: Optional[str] = None
+
+class Vendor(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    email: str
+    phone: str
+    address: str
+    rating: float = 0.0
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class VendorCreate(BaseModel):
+    name: str
+    email: str
+    phone: str
+    address: str
+
+class Invoice(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    invoice_number: str
+    po_id: str
+    customer_name: str
+    amount: float
+    tax_amount: float
+    total_amount: float
+    status: str = "pending"
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class InvoiceCreate(BaseModel):
+    invoice_number: str
+    po_id: str
+    customer_name: str
+    amount: float
+    tax_amount: float
+    total_amount: float
+
+# API Routes
+
+# Dashboard endpoints
+@api_router.get("/dashboard/summary")
+async def get_dashboard_summary():
+    try:
+        # Get counts and summaries for dashboard
+        total_orders = await db.customer_pos.count_documents({})
+        orders_in_production = await db.work_orders.count_documents({"status": "in_progress"})
+        low_stock_materials = await db.materials.count_documents({"$expr": {"$lte": ["$current_stock", "$minimum_stock"]}})
+        pending_deliveries = await db.delivery_orders.count_documents({"status": "pending"})
+        
+        # Recent orders
+        recent_orders = await db.customer_pos.find({}, {"_id": 0}).sort("order_date", -1).limit(5).to_list(length=None)
+        
+        # Low stock alerts
+        low_stock = await db.materials.find({"$expr": {"$lte": ["$current_stock", "$minimum_stock"]}}, {"_id": 0}).limit(5).to_list(length=None)
+        
+        return {
+            "total_orders": total_orders,
+            "orders_in_production": orders_in_production,
+            "low_stock_materials": low_stock_materials,
+            "pending_deliveries": pending_deliveries,
+            "recent_orders": [CustomerPO(**order) for order in recent_orders],
+            "low_stock_items": [Material(**item) for item in low_stock]
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Customer Management
+@api_router.post("/customers", response_model=Customer)
+async def create_customer(customer: CustomerCreate):
+    customer_dict = customer.dict()
+    customer_obj = Customer(**customer_dict)
+    await db.customers.insert_one(customer_obj.dict())
+    return customer_obj
+
+@api_router.get("/customers", response_model=List[Customer])
+async def get_customers():
+    customers = await db.customers.find({}, {"_id": 0}).to_list(length=None)
+    return [Customer(**customer) for customer in customers]
+
+@api_router.get("/customers/{customer_id}", response_model=Customer)
+async def get_customer(customer_id: str):
+    customer = await db.customers.find_one({"id": customer_id}, {"_id": 0})
+    if not customer:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    return Customer(**customer)
+
+# Customer PO Management
+@api_router.post("/customer-pos", response_model=CustomerPO)
+async def create_customer_po(po: CustomerPOCreate):
+    po_dict = po.dict()
+    po_dict["status"] = OrderStatus.DRAFT
+    po_obj = CustomerPO(**po_dict)
+    await db.customer_pos.insert_one(po_obj.dict())
+    return po_obj
+
+@api_router.get("/customer-pos", response_model=List[CustomerPO])
+async def get_customer_pos():
+    pos = await db.customer_pos.find({}, {"_id": 0}).to_list(length=None)
+    return [CustomerPO(**po) for po in pos]
+
+@api_router.put("/customer-pos/{po_id}/status")
+async def update_po_status(po_id: str, status: OrderStatus):
+    result = await db.customer_pos.update_one(
+        {"id": po_id}, 
+        {"$set": {"status": status}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="PO not found")
+    return {"message": "Status updated successfully"}
+
+# Product Management
+@api_router.post("/products", response_model=Product)
+async def create_product(product: ProductCreate):
+    product_dict = product.dict()
+    product_obj = Product(**product_dict)
+    await db.products.insert_one(product_obj.dict())
+    return product_obj
+
+@api_router.get("/products", response_model=List[Product])
+async def get_products():
+    products = await db.products.find({}, {"_id": 0}).to_list(length=None)
+    return [Product(**product) for product in products]
+
+# Material Management
+@api_router.post("/materials", response_model=Material)
+async def create_material(material: MaterialCreate):
+    material_dict = material.dict()
+    material_obj = Material(**material_dict)
+    await db.materials.insert_one(material_obj.dict())
+    return material_obj
+
+@api_router.get("/materials", response_model=List[Material])
+async def get_materials():
+    materials = await db.materials.find({}, {"_id": 0}).to_list(length=None)
+    return [Material(**material) for material in materials]
+
+@api_router.get("/materials/low-stock", response_model=List[Material])
+async def get_low_stock_materials():
+    materials = await db.materials.find(
+        {"$expr": {"$lte": ["$current_stock", "$minimum_stock"]}},
+        {"_id": 0}
+    ).to_list(length=None)
+    return [Material(**material) for material in materials]
+
+@api_router.put("/materials/{material_id}/stock")
+async def update_material_stock(material_id: str, quantity: int, operation: str):
+    if operation == "add":
+        result = await db.materials.update_one(
+            {"id": material_id},
+            {"$inc": {"current_stock": quantity}}
+        )
+    elif operation == "subtract":
+        result = await db.materials.update_one(
+            {"id": material_id},
+            {"$inc": {"current_stock": -quantity}}
+        )
+    else:
+        raise HTTPException(status_code=400, detail="Invalid operation")
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Material not found")
+    return {"message": "Stock updated successfully"}
+
+# Work Order Management
+@api_router.post("/work-orders", response_model=WorkOrder)
+async def create_work_order(wo: WorkOrderCreate):
+    wo_dict = wo.dict()
+    wo_dict["status"] = ProductionStatus.PENDING
+    wo_obj = WorkOrder(**wo_dict)
+    await db.work_orders.insert_one(wo_obj.dict())
+    return wo_obj
+
+@api_router.get("/work-orders", response_model=List[WorkOrder])
+async def get_work_orders():
+    work_orders = await db.work_orders.find({}, {"_id": 0}).to_list(length=None)
+    return [WorkOrder(**wo) for wo in work_orders]
+
+@api_router.put("/work-orders/{wo_id}/status")
+async def update_work_order_status(wo_id: str, status: ProductionStatus):
+    update_data = {"status": status}
+    if status == ProductionStatus.IN_PROGRESS:
+        update_data["start_date"] = datetime.now(timezone.utc)
+    elif status == ProductionStatus.COMPLETED:
+        update_data["end_date"] = datetime.now(timezone.utc)
+    
+    result = await db.work_orders.update_one(
+        {"id": wo_id},
+        {"$set": update_data}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Work Order not found")
+    return {"message": "Status updated successfully"}
+
+# Delivery Management
+@api_router.post("/delivery-orders", response_model=DeliveryOrder)
+async def create_delivery_order(do: DeliveryOrderCreate):
+    do_dict = do.dict()
+    do_dict["status"] = "pending"
+    do_obj = DeliveryOrder(**do_dict)
+    await db.delivery_orders.insert_one(do_obj.dict())
+    return do_obj
+
+@api_router.get("/delivery-orders", response_model=List[DeliveryOrder])
+async def get_delivery_orders():
+    delivery_orders = await db.delivery_orders.find({}, {"_id": 0}).to_list(length=None)
+    return [DeliveryOrder(**do) for do in delivery_orders]
+
+@api_router.put("/delivery-orders/{do_id}/ship")
+async def ship_delivery_order(do_id: str, tracking_number: str):
+    result = await db.delivery_orders.update_one(
+        {"id": do_id},
+        {"$set": {
+            "status": "shipped",
+            "tracking_number": tracking_number,
+            "shipped_at": datetime.now(timezone.utc)
+        }}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Delivery Order not found")
+    return {"message": "Order shipped successfully"}
+
+# Vendor Management
+@api_router.post("/vendors", response_model=Vendor)
+async def create_vendor(vendor: VendorCreate):
+    vendor_dict = vendor.dict()
+    vendor_obj = Vendor(**vendor_dict)
+    await db.vendors.insert_one(vendor_obj.dict())
+    return vendor_obj
+
+@api_router.get("/vendors", response_model=List[Vendor])
+async def get_vendors():
+    vendors = await db.vendors.find({}, {"_id": 0}).to_list(length=None)
+    return [Vendor(**vendor) for vendor in vendors]
+
+# Invoice Management
+@api_router.post("/invoices", response_model=Invoice)
+async def create_invoice(invoice: InvoiceCreate):
+    invoice_dict = invoice.dict()
+    invoice_obj = Invoice(**invoice_dict)
+    await db.invoices.insert_one(invoice_obj.dict())
+    return invoice_obj
+
+@api_router.get("/invoices", response_model=List[Invoice])
+async def get_invoices():
+    invoices = await db.invoices.find({}, {"_id": 0}).to_list(length=None)
+    return [Invoice(**invoice) for invoice in invoices]
+
+@api_router.put("/invoices/{invoice_id}/pay")
+async def mark_invoice_paid(invoice_id: str):
+    result = await db.invoices.update_one(
+        {"id": invoice_id},
+        {"$set": {"status": "paid"}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return {"message": "Invoice marked as paid"}
+
+# Sample data initialization
+@api_router.post("/init-sample-data")
+async def initialize_sample_data():
+    try:
+        # Clear existing data
+        await db.customers.delete_many({})
+        await db.products.delete_many({})
+        await db.materials.delete_many({})
+        await db.customer_pos.delete_many({})
+        await db.work_orders.delete_many({})
+        await db.delivery_orders.delete_many({})
+        await db.vendors.delete_many({})
+        await db.invoices.delete_many({})
+        
+        # Sample customers
+        customers = [
+            {"id": str(uuid.uuid4()), "name": "Nike Indonesia", "email": "procurement@nike.co.id", "phone": "+62-21-5555-0001", "address": "Jakarta", "created_at": datetime.now(timezone.utc)},
+            {"id": str(uuid.uuid4()), "name": "Adidas Asia Pacific", "email": "orders@adidas.com.sg", "phone": "+65-6555-0002", "address": "Singapore", "created_at": datetime.now(timezone.utc)},
+            {"id": str(uuid.uuid4()), "name": "Local Distributor A", "email": "orders@localdist.co.id", "phone": "+62-21-5555-0003", "address": "Bandung", "created_at": datetime.now(timezone.utc)}
+        ]
+        await db.customers.insert_many(customers)
+        
+        # Sample products
+        products = [
+            {"id": str(uuid.uuid4()), "name": "Running Shoes Pro", "sku": "RS-PRO-001", "category": "Running", "size": "42", "color": "Black", "description": "Professional running shoes", "unit_price": 850000.0, "created_at": datetime.now(timezone.utc)},
+            {"id": str(uuid.uuid4()), "name": "Casual Sneakers", "sku": "CS-CAS-002", "category": "Casual", "size": "40", "color": "White", "description": "Comfortable casual sneakers", "unit_price": 650000.0, "created_at": datetime.now(timezone.utc)},
+            {"id": str(uuid.uuid4()), "name": "Basketball Shoes Elite", "sku": "BS-ELT-003", "category": "Basketball", "size": "44", "color": "Red", "description": "High-performance basketball shoes", "unit_price": 1200000.0, "created_at": datetime.now(timezone.utc)}
+        ]
+        await db.products.insert_many(products)
+        
+        # Sample materials
+        materials = [
+            {"id": str(uuid.uuid4()), "name": "Leather Upper", "sku": "MAT-LTH-001", "type": "raw_material", "unit": "sqm", "current_stock": 50, "minimum_stock": 100, "unit_cost": 125000.0, "supplier": "PT Kulit Nusantara", "created_at": datetime.now(timezone.utc)},
+            {"id": str(uuid.uuid4()), "name": "Rubber Sole", "sku": "MAT-RUB-002", "type": "raw_material", "unit": "pairs", "current_stock": 200, "minimum_stock": 150, "unit_cost": 75000.0, "supplier": "CV Karet Jaya", "created_at": datetime.now(timezone.utc)},
+            {"id": str(uuid.uuid4()), "name": "Textile Lining", "sku": "MAT-TXT-003", "type": "raw_material", "unit": "meters", "current_stock": 25, "minimum_stock": 80, "unit_cost": 35000.0, "supplier": "Tekstil Maju", "created_at": datetime.now(timezone.utc)},
+            {"id": str(uuid.uuid4()), "name": "Metal Eyelets", "sku": "MAT-MET-004", "type": "raw_material", "unit": "pcs", "current_stock": 500, "minimum_stock": 200, "unit_cost": 2500.0, "supplier": "Logam Precision", "created_at": datetime.now(timezone.utc)}
+        ]
+        await db.materials.insert_many(materials)
+        
+        # Sample customer POs
+        pos = [
+            {"id": str(uuid.uuid4()), "po_number": "PO-NIKE-2024-001", "customer_id": customers[0]["id"], "customer_name": "Nike Indonesia", "items": [{"product": "Running Shoes Pro", "quantity": 500, "price": 850000}], "total_amount": 425000000.0, "status": "approved", "order_date": datetime.now(timezone.utc), "delivery_date": datetime(2024, 12, 15)},
+            {"id": str(uuid.uuid4()), "po_number": "PO-ADIDAS-2024-002", "customer_id": customers[1]["id"], "customer_name": "Adidas Asia Pacific", "items": [{"product": "Basketball Shoes Elite", "quantity": 300, "price": 1200000}], "total_amount": 360000000.0, "status": "in_production", "order_date": datetime.now(timezone.utc), "delivery_date": datetime(2024, 12, 20)},
+            {"id": str(uuid.uuid4()), "po_number": "PO-LOCAL-2024-003", "customer_id": customers[2]["id"], "customer_name": "Local Distributor A", "items": [{"product": "Casual Sneakers", "quantity": 200, "price": 650000}], "total_amount": 130000000.0, "status": "draft", "order_date": datetime.now(timezone.utc), "delivery_date": datetime(2024, 12, 10)}
+        ]
+        await db.customer_pos.insert_many(pos)
+        
+        # Sample work orders
+        work_orders = [
+            {"id": str(uuid.uuid4()), "wo_number": "WO-2024-001", "po_id": pos[0]["id"], "product_id": products[0]["id"], "product_name": "Running Shoes Pro", "quantity": 500, "status": "in_progress", "assigned_line": "Line A", "start_date": datetime.now(timezone.utc), "created_at": datetime.now(timezone.utc)},
+            {"id": str(uuid.uuid4()), "wo_number": "WO-2024-002", "po_id": pos[1]["id"], "product_id": products[2]["id"], "product_name": "Basketball Shoes Elite", "quantity": 300, "status": "pending", "assigned_line": "Line B", "created_at": datetime.now(timezone.utc)}
+        ]
+        await db.work_orders.insert_many(work_orders)
+        
+        # Sample vendors
+        vendors = [
+            {"id": str(uuid.uuid4()), "name": "PT Kulit Nusantara", "email": "sales@kulitnusantara.co.id", "phone": "+62-21-5555-1001", "address": "Sukabumi", "rating": 4.5, "created_at": datetime.now(timezone.utc)},
+            {"id": str(uuid.uuid4()), "name": "CV Karet Jaya", "email": "info@karetjaya.com", "phone": "+62-21-5555-1002", "address": "Bogor", "rating": 4.2, "created_at": datetime.now(timezone.utc)}
+        ]
+        await db.vendors.insert_many(vendors)
+        
+        return {"message": "Sample data initialized successfully"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 # Include the router in the main app
 app.include_router(api_router)
