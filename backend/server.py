@@ -561,6 +561,139 @@ async def initialize_sample_data():
         ]
         await db.vendors.insert_many(vendors)
         
+        # Sample route cards
+        route_cards = [
+            {
+                "id": str(uuid.uuid4()),
+                "product_name": "WMNS Benassi JDI-343881",
+                "product_sku": "343881-001",
+                "order_qty": 500,
+                "materials": [
+                    {
+                        "name": "Strap Component", 
+                        "code": "STRAP-SM-001",
+                        "type": "Main Component",
+                        "qty": "500 pcs",
+                        "color": "Silver Metalic",
+                        "status": "available"
+                    },
+                    {
+                        "name": "Chemical (SB) Bondace 233 BF", 
+                        "code": "CHM-BD-233",
+                        "type": "Chemical",
+                        "qty": "2.5 L",
+                        "specification": "Bondace 233 BF",
+                        "status": "available"
+                    },
+                    {
+                        "name": "M-4100 Clear", 
+                        "code": "CHM-M4100",
+                        "type": "Chemical",
+                        "qty": "1.8 L",
+                        "specification": "M-4100 Clear Adhesive",
+                        "status": "available"
+                    },
+                    {
+                        "name": "MSP#60 Series", 
+                        "code": "MSP-60-SER",
+                        "type": "Chemical",
+                        "qty": "1.2 L",
+                        "specification": "MSP#60 Series",
+                        "status": "available"
+                    },
+                    {
+                        "name": "MSP#60 SUV 1000-Clear", 
+                        "code": "MSP-60-SUV",
+                        "type": "Chemical", 
+                        "qty": "0.8 L",
+                        "specification": "MSP#60 SUV 1000-Clear",
+                        "status": "available"
+                    }
+                ],
+                "route_steps": [
+                    {
+                        "step": 1,
+                        "station": "Warehouse Incoming",
+                        "code": "WHS-IN",
+                        "description": "Material receiving and quality inspection",
+                        "estimated_time": "30 mins",
+                        "status": "completed",
+                        "start_time": "2024-12-01 08:00",
+                        "end_time": "2024-12-01 08:30",
+                        "operator": "John Doe",
+                        "notes": "All materials received in good condition"
+                    },
+                    {
+                        "step": 2,
+                        "station": "Printing",
+                        "code": "PRT-001", 
+                        "description": "Logo and design printing on strap component",
+                        "estimated_time": "2 hours",
+                        "status": "completed",
+                        "start_time": "2024-12-01 09:00",
+                        "end_time": "2024-12-01 11:00",
+                        "operator": "Sarah Wilson",
+                        "notes": "Nike logo printed successfully, quality checked"
+                    },
+                    {
+                        "step": 3,
+                        "station": "HF Welding",
+                        "code": "HFW-001",
+                        "description": "High frequency welding for component assembly",
+                        "estimated_time": "3 hours",
+                        "status": "in_progress", 
+                        "start_time": "2024-12-01 11:30",
+                        "end_time": None,
+                        "operator": "Michael Chen",
+                        "notes": "Chemical bonding process in progress"
+                    },
+                    {
+                        "step": 4,
+                        "station": "WHS Finish Good",
+                        "code": "WHS-FG",
+                        "description": "Final inspection and packaging",
+                        "estimated_time": "1 hour",
+                        "status": "pending",
+                        "start_time": None,
+                        "end_time": None,
+                        "operator": "To be assigned",
+                        "notes": "Awaiting completion of HF Welding"
+                    }
+                ],
+                "quality_checks": [
+                    {
+                        "checkpoint": "Material Incoming",
+                        "status": "passed",
+                        "inspector": "QC Team A",
+                        "date": "2024-12-01 08:15",
+                        "notes": "All materials meet specifications"
+                    },
+                    {
+                        "checkpoint": "Post Printing",
+                        "status": "passed", 
+                        "inspector": "QC Team B",
+                        "date": "2024-12-01 11:00",
+                        "notes": "Print quality excellent, color match confirmed"
+                    },
+                    {
+                        "checkpoint": "HF Welding Process",
+                        "status": "in_progress",
+                        "inspector": "QC Team C",
+                        "date": None,
+                        "notes": "Ongoing monitoring"
+                    }
+                ],
+                "timeline": {
+                    "created": "2024-12-01 07:30",
+                    "started": "2024-12-01 08:00", 
+                    "estimated_completion": "2024-12-01 16:00",
+                    "actual_completion": None
+                },
+                "created_at": datetime.now(timezone.utc)
+            }
+        ]
+        await db.route_cards.insert_many(route_cards)
+        
         return {"message": "Sample data initialized successfully"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
