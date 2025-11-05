@@ -71,13 +71,11 @@ const Warehouse = () => {
 
   const rawMaterials = materials.filter(m => m.type === 'raw_material');
   const finishedGoods = materials.filter(m => m.type === 'finished_good');
-  const wipMaterials = materials.filter(m => m.type === 'work_in_progress');
 
   const getTabData = () => {
     switch(activeTab) {
       case "raw-materials": return rawMaterials;
       case "finished-goods": return finishedGoods;
-      case "wip": return wipMaterials;
       default: return materials;
     }
   };
