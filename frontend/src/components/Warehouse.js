@@ -184,18 +184,7 @@ const Warehouse = () => {
             <Package className="w-4 h-4 inline mr-2" />
             Finished Goods ({finishedGoods.length})
           </button>
-          <button
-            onClick={() => setActiveTab("wip")}
-            className={`px-6 py-4 font-medium text-sm transition-colors ${
-              activeTab === "wip" 
-                ? "text-blue-600 border-b-2 border-blue-600 bg-blue-50" 
-                : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
-            }`}
-            data-testid="wip-tab"
-          >
-            <RotateCw className="w-4 h-4 inline mr-2" />
-            Work in Progress ({wipMaterials.length})
-          </button>
+          {/* WIP tab removed - moved to Production */}
         </div>
 
         <div className="p-6">
