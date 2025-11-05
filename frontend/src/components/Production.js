@@ -506,6 +506,204 @@ const Production = () => {
                   </div>
                 </div>
               )}
+
+              {activeTab === "work-in-progress" && (
+                <div>
+                  <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-lg font-semibold text-gray-900">Work in Progress by Production Category</h2>
+                    <div className="flex space-x-3">
+                      <button className="btn-secondary">Export WIP Report</button>
+                      <button className="btn-primary">Update Status</button>
+                    </div>
+                  </div>
+
+                  {/* Production Categories Grid */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                    {productionCategories.map((category) => (
+                      <button
+                        key={category.id}
+                        onClick={() => setActiveCategory(category.id)}
+                        className={`p-4 rounded-lg border-2 transition-all duration-200 ${
+                          activeCategory === category.id
+                            ? 'border-blue-500 bg-blue-50 text-blue-700'
+                            : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50'
+                        }`}
+                        data-testid={`category-${category.id}`}
+                      >
+                        <div className="text-2xl mb-2">{category.icon}</div>
+                        <div className="font-medium text-sm">{category.name}</div>
+                        <div className="text-xs text-gray-500 mt-1">{category.description}</div>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* WIP Items by Category */}
+                  <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-lg font-medium text-gray-900">
+                        {productionCategories.find(c => c.id === activeCategory)?.name} - Work in Progress
+                      </h3>
+                      <span className="text-sm text-gray-500">
+                        Category: {productionCategories.find(c => c.id === activeCategory)?.description}
+                      </span>
+                    </div>
+
+                    {/* Sample WIP Items */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {/* Sample WIP items for each category */}
+                      {activeCategory === "screen" && (
+                        <>
+                          <div className="border border-orange-200 bg-orange-50 rounded-lg p-4">
+                            <div className="flex items-center justify-between mb-3">
+                              <h4 className="font-medium text-orange-900">WMNS Benassi JDI</h4>
+                              <span className="text-xs bg-orange-200 text-orange-800 px-2 py-1 rounded-full">In Screen</span>
+                            </div>
+                            <div className="space-y-2 text-sm">
+                              <div className="flex justify-between">
+                                <span className="text-orange-600">Batch:</span>
+                                <span className="font-medium">SCR-001-250</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-orange-600">Qty:</span>
+                                <span className="font-medium">250 pcs</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-orange-600">Progress:</span>
+                                <span className="font-medium">65%</span>
+                              </div>
+                              <div className="w-full bg-orange-200 rounded-full h-2 mt-2">
+                                <div className="bg-orange-500 h-2 rounded-full" style={{width: '65%'}}></div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="border border-blue-200 bg-blue-50 rounded-lg p-4">
+                            <div className="flex items-center justify-between mb-3">
+                              <h4 className="font-medium text-blue-900">Air Max 270</h4>
+                              <span className="text-xs bg-blue-200 text-blue-800 px-2 py-1 rounded-full">Screen Setup</span>
+                            </div>
+                            <div className="space-y-2 text-sm">
+                              <div className="flex justify-between">
+                                <span className="text-blue-600">Batch:</span>
+                                <span className="font-medium">SCR-002-180</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-blue-600">Qty:</span>
+                                <span className="font-medium">180 pcs</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-blue-600">Progress:</span>
+                                <span className="font-medium">25%</span>
+                              </div>
+                              <div className="w-full bg-blue-200 rounded-full h-2 mt-2">
+                                <div className="bg-blue-500 h-2 rounded-full" style={{width: '25%'}}></div>
+                              </div>
+                            </div>
+                          </div>
+                        </>
+                      )}
+
+                      {activeCategory === "embroidery" && (
+                        <>
+                          <div className="border border-purple-200 bg-purple-50 rounded-lg p-4">
+                            <div className="flex items-center justify-between mb-3">
+                              <h4 className="font-medium text-purple-900">Jordan Retro 1</h4>
+                              <span className="text-xs bg-purple-200 text-purple-800 px-2 py-1 rounded-full">Embroidering</span>
+                            </div>
+                            <div className="space-y-2 text-sm">
+                              <div className="flex justify-between">
+                                <span className="text-purple-600">Batch:</span>
+                                <span className="font-medium">EMB-001-120</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-purple-600">Pattern:</span>
+                                <span className="font-medium">Swoosh Logo</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-purple-600">Progress:</span>
+                                <span className="font-medium">80%</span>
+                              </div>
+                              <div className="w-full bg-purple-200 rounded-full h-2 mt-2">
+                                <div className="bg-purple-500 h-2 rounded-full" style={{width: '80%'}}></div>
+                              </div>
+                            </div>
+                          </div>
+                        </>
+                      )}
+
+                      {activeCategory === "insole" && (
+                        <>
+                          <div className="border border-green-200 bg-green-50 rounded-lg p-4">
+                            <div className="flex items-center justify-between mb-3">
+                              <h4 className="font-medium text-green-900">React Element 55</h4>
+                              <span className="text-xs bg-green-200 text-green-800 px-2 py-1 rounded-full">Insole Fitting</span>
+                            </div>
+                            <div className="space-y-2 text-sm">
+                              <div className="flex justify-between">
+                                <span className="text-green-600">Batch:</span>
+                                <span className="font-medium">INS-001-300</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-green-600">Type:</span>
+                                <span className="font-medium">Memory Foam</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-green-600">Progress:</span>
+                                <span className="font-medium">45%</span>
+                              </div>
+                              <div className="w-full bg-green-200 rounded-full h-2 mt-2">
+                                <div className="bg-green-500 h-2 rounded-full" style={{width: '45%'}}></div>
+                              </div>
+                            </div>
+                          </div>
+                        </>
+                      )}
+
+                      {/* Add more categories as needed */}
+                      {!["screen", "embroidery", "insole"].includes(activeCategory) && (
+                        <div className="col-span-full text-center py-8">
+                          <Grid className="w-16 h-16 mx-auto text-gray-300 mb-4" />
+                          <p className="text-gray-500">No WIP items in {productionCategories.find(c => c.id === activeCategory)?.name} category</p>
+                          <p className="text-sm text-gray-400 mt-2">Items will appear here when production starts</p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Category Flow */}
+                    {["screen", "embroidery", "insole"].includes(activeCategory) && (
+                      <div className="mt-8 p-4 bg-gray-50 rounded-lg">
+                        <h4 className="font-medium text-gray-900 mb-4">Production Flow for {productionCategories.find(c => c.id === activeCategory)?.name}</h4>
+                        <div className="flex items-center space-x-4 overflow-x-auto">
+                          <div className="flex items-center space-x-2 whitespace-nowrap">
+                            <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                            <span className="text-sm">Queue</span>
+                          </div>
+                          <ArrowRight className="w-4 h-4 text-gray-400" />
+                          <div className="flex items-center space-x-2 whitespace-nowrap">
+                            <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                            <span className="text-sm">Setup</span>
+                          </div>
+                          <ArrowRight className="w-4 h-4 text-gray-400" />
+                          <div className="flex items-center space-x-2 whitespace-nowrap">
+                            <div className="w-3 h-3 bg-blue-500 rounded-full animate-pulse"></div>
+                            <span className="text-sm">Processing</span>
+                          </div>
+                          <ArrowRight className="w-4 h-4 text-gray-400" />
+                          <div className="flex items-center space-x-2 whitespace-nowrap">
+                            <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
+                            <span className="text-sm">QC Check</span>
+                          </div>
+                          <ArrowRight className="w-4 h-4 text-gray-400" />
+                          <div className="flex items-center space-x-2 whitespace-nowrap">
+                            <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                            <span className="text-sm">Complete</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </>
           )}
         </div>
