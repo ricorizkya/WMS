@@ -448,6 +448,58 @@ async def mark_invoice_paid(invoice_id: str):
         raise HTTPException(status_code=404, detail="Invoice not found")
     return {"message": "Invoice marked as paid"}
 
+# Route Card Management
+@api_router.post("/route-cards", response_model=RouteCard)
+async def create_route_card(route_card: RouteCardCreate):
+    route_card_dict = route_card.dict()
+    route_card_dict["quality_checks"] = []
+    route_card_dict["timeline"] = {
+        "created": datetime.now(timezone.utc).isoformat(),
+        "started": datetime.now(timezone.utc).isoformat(),
+        "estimated_completion": (datetime.now(timezone.utc)).isoformat(),
+        "actual_completion": None
+    }
+    route_card_obj = RouteCard(**route_card_dict)
+    await db.route_cards.insert_one(route_card_obj.dict())
+    return route_card_obj
+
+@api_router.get("/route-cards", response_model=List[RouteCard])
+async def get_route_cards():
+    route_cards = await db.route_cards.find({}, {"_id": 0}).to_list(length=None)
+    return [RouteCard(**rc) for rc in route_cards]
+
+@api_router.get("/route-cards/{route_card_id}", response_model=RouteCard)
+async def get_route_card(route_card_id: str):
+    route_card = await db.route_cards.find_one({"id": route_card_id}, {"_id": 0})
+    if not route_card:
+        raise HTTPException(status_code=404, detail="Route card not found")
+    return RouteCard(**route_card)
+
+@api_router.put("/route-cards/{route_card_id}/step/{step_number}/status")
+async def update_route_step_status(route_card_id: str, step_number: int, status: str):
+    route_card = await db.route_cards.find_one({"id": route_card_id})
+    if not route_card:
+        raise HTTPException(status_code=404, detail="Route card not found")
+    
+    # Update specific step status
+    route_steps = route_card.get("route_steps", [])
+    for step in route_steps:
+        if step.get("step") == step_number:
+            step["status"] = status
+            if status == "in_progress":
+                step["start_time"] = datetime.now(timezone.utc).isoformat()
+            elif status == "completed":
+                step["end_time"] = datetime.now(timezone.utc).isoformat()
+    
+    result = await db.route_cards.update_one(
+        {"id": route_card_id},
+        {"$set": {"route_steps": route_steps}}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Route card not found")
+    return {"message": "Step status updated successfully"}
+
 # Sample data initialization
 @api_router.post("/init-sample-data")
 async def initialize_sample_data():
