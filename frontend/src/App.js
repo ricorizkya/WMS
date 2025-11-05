@@ -74,6 +74,7 @@ function App() {
               <Route path="/sales" element={<SalesMarketing />} />
               <Route path="/planning" element={<ProductionPlanning />} />
               <Route path="/production" element={<Production />} />
+              <Route path="/route-card" element={<RouteCard />} />
               <Route path="/warehouse" element={<Warehouse />} />
               <Route path="/logistics" element={<Logistics />} />
               <Route path="/purchasing" element={<Purchasing />} />
