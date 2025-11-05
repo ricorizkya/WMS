@@ -535,7 +535,12 @@ async def initialize_sample_data():
             {"id": str(uuid.uuid4()), "name": "Leather Upper", "sku": "MAT-LTH-001", "type": "raw_material", "unit": "sqm", "current_stock": 50, "minimum_stock": 100, "unit_cost": 125000.0, "supplier": "PT Kulit Nusantara", "created_at": datetime.now(timezone.utc)},
             {"id": str(uuid.uuid4()), "name": "Rubber Sole", "sku": "MAT-RUB-002", "type": "raw_material", "unit": "pairs", "current_stock": 200, "minimum_stock": 150, "unit_cost": 75000.0, "supplier": "CV Karet Jaya", "created_at": datetime.now(timezone.utc)},
             {"id": str(uuid.uuid4()), "name": "Textile Lining", "sku": "MAT-TXT-003", "type": "raw_material", "unit": "meters", "current_stock": 25, "minimum_stock": 80, "unit_cost": 35000.0, "supplier": "Tekstil Maju", "created_at": datetime.now(timezone.utc)},
-            {"id": str(uuid.uuid4()), "name": "Metal Eyelets", "sku": "MAT-MET-004", "type": "raw_material", "unit": "pcs", "current_stock": 500, "minimum_stock": 200, "unit_cost": 2500.0, "supplier": "Logam Precision", "created_at": datetime.now(timezone.utc)}
+            {"id": str(uuid.uuid4()), "name": "Metal Eyelets", "sku": "MAT-MET-004", "type": "raw_material", "unit": "pcs", "current_stock": 500, "minimum_stock": 200, "unit_cost": 2500.0, "supplier": "Logam Precision", "created_at": datetime.now(timezone.utc)},
+            # WIP Materials
+            {"id": str(uuid.uuid4()), "name": "WMNS Benassi JDI - Screen Process", "sku": "WIP-SCR-001", "type": "work_in_progress", "unit": "pcs", "current_stock": 250, "minimum_stock": 0, "unit_cost": 450000.0, "supplier": "Screen Department", "created_at": datetime.now(timezone.utc)},
+            {"id": str(uuid.uuid4()), "name": "Air Max 270 - Embroidery Process", "sku": "WIP-EMB-001", "type": "work_in_progress", "unit": "pcs", "current_stock": 120, "minimum_stock": 0, "unit_cost": 680000.0, "supplier": "Embroidery Department", "created_at": datetime.now(timezone.utc)},
+            {"id": str(uuid.uuid4()), "name": "React Element 55 - Insole Fitting", "sku": "WIP-INS-001", "type": "work_in_progress", "unit": "pcs", "current_stock": 300, "minimum_stock": 0, "unit_cost": 720000.0, "supplier": "Insole Department", "created_at": datetime.now(timezone.utc)},
+            {"id": str(uuid.uuid4()), "name": "Jordan Retro 1 - Spray Painting", "sku": "WIP-SPR-001", "type": "work_in_progress", "unit": "pcs", "current_stock": 180, "minimum_stock": 0, "unit_cost": 850000.0, "supplier": "Paint Department", "created_at": datetime.now(timezone.utc)}
         ]
         await db.materials.insert_many(materials)
         
