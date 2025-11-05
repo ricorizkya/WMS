@@ -210,6 +210,18 @@ const Production = () => {
             <ClipboardCheck className="w-4 h-4 inline mr-2" />
             Production Execution
           </button>
+          <button
+            onClick={() => setActiveTab("work-in-progress")}
+            className={`px-6 py-4 font-medium text-sm transition-colors ${
+              activeTab === "work-in-progress" 
+                ? "text-blue-600 border-b-2 border-blue-600 bg-blue-50" 
+                : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+            }`}
+            data-testid="work-in-progress-tab"
+          >
+            <RotateCcw className="w-4 h-4 inline mr-2" />
+            Work in Progress
+          </button>
         </div>
 
         <div className="p-6">
