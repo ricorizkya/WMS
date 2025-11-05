@@ -198,6 +198,36 @@ class InvoiceCreate(BaseModel):
     tax_amount: float
     total_amount: float
 
+class RouteCardStep(BaseModel):
+    step: int
+    station: str
+    code: str
+    description: str
+    estimated_time: str
+    status: str
+    start_time: Optional[datetime] = None
+    end_time: Optional[datetime] = None
+    operator: str
+    notes: Optional[str] = None
+
+class RouteCard(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    product_name: str
+    product_sku: str
+    order_qty: int
+    route_steps: List[Dict[str, Any]]
+    materials: List[Dict[str, Any]]
+    quality_checks: List[Dict[str, Any]]
+    timeline: Dict[str, Any]
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class RouteCardCreate(BaseModel):
+    product_name: str
+    product_sku: str
+    order_qty: int
+    route_steps: List[Dict[str, Any]]
+    materials: List[Dict[str, Any]]
+
 # API Routes
 
 # Dashboard endpoints
