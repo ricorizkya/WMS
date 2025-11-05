@@ -18,8 +18,10 @@ const API = `${BACKEND_URL}/api`;
 
 const Production = () => {
   const [activeTab, setActiveTab] = useState("work-orders");
+  const [activeCategory, setActiveCategory] = useState("screen");
   const [workOrders, setWorkOrders] = useState([]);
   const [materials, setMaterials] = useState([]);
+  const [wipItems, setWipItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedWO, setSelectedWO] = useState(null);
   const [productionData, setProductionData] = useState({
@@ -29,6 +31,18 @@ const Production = () => {
     end_time: "",
     operator_notes: ""
   });
+
+  // Production categories
+  const productionCategories = [
+    { id: "screen", name: "Screen", icon: "🖨️", description: "Screen printing process" },
+    { id: "embroidery", name: "Embroidery", icon: "🧵", description: "Embroidery and stitching" },
+    { id: "insole", name: "Insole", icon: "👟", description: "Insole insertion and fitting" },
+    { id: "stok-fit", name: "Stok Fit", icon: "📏", description: "Stock fitting and adjustment" },
+    { id: "spray-painting", name: "Spray Painting", icon: "🎨", description: "Spray painting process" },
+    { id: "kneeder", name: "Kneeder", icon: "⚙️", description: "Kneading and molding process" },
+    { id: "sky-fitting", name: "Sky Fitting", icon: "☁️", description: "Sky fitting process" },
+    { id: "cutting-laminating", name: "Cutting Laminating", icon: "✂️", description: "Cutting and laminating" }
+  ];
 
   useEffect(() => {
     fetchData();
