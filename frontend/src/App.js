@@ -8,6 +8,7 @@ import Dashboard from "./components/Dashboard";
 import SalesMarketing from "./components/SalesMarketing";
 import ProductionPlanning from "./components/ProductionPlanning";
 import Production from "./components/Production";
+import RouteCard from "./components/RouteCard";
 import Warehouse from "./components/Warehouse";
 import Logistics from "./components/Logistics";
 import Purchasing from "./components/Purchasing";
