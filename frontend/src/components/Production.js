@@ -58,6 +58,10 @@ const Production = () => {
       
       setWorkOrders(workOrdersRes.data);
       setMaterials(materialsRes.data);
+      
+      // Filter WIP materials
+      const wipMaterials = materialsRes.data.filter(m => m.type === 'work_in_progress');
+      setWipItems(wipMaterials);
     } catch (error) {
       console.error("Error fetching data:", error);
     } finally {
