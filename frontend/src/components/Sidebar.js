@@ -11,6 +11,7 @@ import {
   Calculator, 
   Database, 
   FileText,
+  MapPin,
   ChevronLeft,
   ChevronRight,
   Menu
@@ -21,6 +22,7 @@ const menuItems = [
   { icon: Users, label: "Sales & Marketing", path: "/sales" },
   { icon: ClipboardList, label: "Production Planning", path: "/planning" },
   { icon: Factory, label: "Production", path: "/production" },
+  { icon: MapPin, label: "Route Card", path: "/route-card" },
   { icon: Package, label: "Warehouse", path: "/warehouse" },
   { icon: Truck, label: "Logistics", path: "/logistics" },
   { icon: ShoppingCart, label: "Purchasing", path: "/purchasing" },
